@@ -48,8 +48,15 @@ def prepare_official_msix(directory: Path, environment):
     common_selection = None
     official_url = f"https://github.com/PowerShell/PowerShell/releases/download/{tag}/PowerShell-{version}.msixbundle"
     repository = environment.get("GH_REPO", environment.get("GITHUB_REPOSITORY", ""))
-    # Artifact downloads have one directory per matrix job. Ignore generated root summaries on reruns.
-    for provenance_path in sorted(directory.glob("*/provenance.json")):
+    # The download action flattens a single match even with merge-multiple: false.
+    # Multiple matches have one directory per artifact. Ignore generated root summaries on reruns.
+    provenance_paths = sorted(directory.glob("*/provenance.json"))
+    root_provenance = directory / "provenance.json"
+    flat_package = None
+    if root_provenance.is_file() and "Architecture" in load(directory, "provenance.json"):
+        provenance_paths.append(root_provenance)
+        flat_package = directory
+    for provenance_path in provenance_paths:
         folder = provenance_path.parent
         p = load(folder, "provenance.json")
         arch = p.get("Architecture")
@@ -106,7 +113,7 @@ def prepare_official_msix(directory: Path, environment):
             destination_name = expected_name if name == expected_name else f"{arch}-{name}"
             require(destination_name not in copies, f"Duplicate release asset: {destination_name}")
             copies[destination_name] = folder / name
-    require(set(packages) == set(expected_architectures), "Built architecture set does not match selected architectures")
+    require(set(packages) == set(expected_architectures), f"Built architecture set does not match selected architectures: expected {sorted(expected_architectures)}, found {sorted(packages)}; searched {directory}")
     require(common_selection is not None, "No official MSIX packages were downloaded")
     # Publish the exact standalone script used by the matrix jobs as a downloadable release asset.
     builder = Path(__file__).with_name("Build-Msi.ps1")
@@ -130,6 +137,16 @@ def prepare_official_msix(directory: Path, environment):
         "official-msix.json": common_selection,
         **aggregate,
     }
+    # Preserve a flat package's original records before replacing root records with summaries.
+    # Later runs validate these originals through the same per-artifact directory scan.
+    if flat_package is not None:
+        arch = load(flat_package, "provenance.json")["Architecture"]
+        saved_package = directory / f"msi-package-{tag}-{arch}"
+        require(not saved_package.exists(), f"Package directory already exists: {saved_package}")
+        saved_package.mkdir()
+        for name in sorted(records | {packages[arch]["MsiFile"], "SHA256SUMS"}):
+            shutil.copyfile(flat_package / name, saved_package / name)
+        copies = {name: saved_package / source.name if source.parent == flat_package else source for name, source in copies.items()}
     # Validate all matrix jobs before materializing assets. Reruns rebuild the same release layout.
     for name, source in copies.items():
         shutil.copyfile(source, directory / name)

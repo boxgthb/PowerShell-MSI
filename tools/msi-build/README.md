@@ -45,7 +45,9 @@ Invoke-WebRequest `
 
 脚本保留 MSIX 中的程序及本地化内容，移除仅供 MSIX 部署使用的清单、签名、资源包索引和商店图片，并加入固定版本模板中的 MSI 图标。脚本核对整个 bundle 和各构建工具的 SHA-256，检查目标 PE 架构与版本，验证所有 EXE/DLL 的 Microsoft 签名，确保官方文件未被改写，并逐一比对 MSI 文件表和 MSI 内嵌文件内容。
 
-上游 MSI 模板的 per-machine 开始菜单快捷方式会触发 WiX ICE57 规则；其 MajorUpgrade 设定会触发 ICE61。构建只跳过这两项检查，其他 WiX MSI 验证保持开启。模板中的 Microsoft Update 集成会在编译前移除，并由检查确认未进入产物。
+这里的 MSI 模板来源是 Microsoft 维护的 PowerShell 仓库 [`PowerShell/PowerShell`](https://github.com/PowerShell/PowerShell)，固定在提交 [`16ac95d24d87c61a5d8300dae2d0619db06c555c`](https://github.com/PowerShell/PowerShell/commit/16ac95d24d87c61a5d8300dae2d0619db06c555c)，文件为 `assets/wix/Product.wxs`；构建脚本还从同一仓库提交获取 WiX 图片、图标和 `LICENSE.txt`，并逐个校验 SHA-256。这里的“上游”专指这个 PowerShell 官方源码仓库。
+
+该模板原有的 per-machine 开始菜单快捷方式会触发 WiX ICE57；其 MajorUpgrade 设定会触发 ICE61。构建只跳过这两项检查，其他 WiX MSI 验证保持开启。模板中的 Microsoft Update 集成会在编译前移除，并由检查确认未进入产物。
 
 ## 从源码构建 MSI
 
