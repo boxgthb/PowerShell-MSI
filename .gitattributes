@@ -3,5 +3,8 @@ CHANGELOG.md merge=union
 *.png binary
 *.rtf binary
 *.sh text eol=lf
+
+# The published standalone builder is hashed on both Windows and Linux runners.
+tools/msi-build/Build-Msi.ps1 text eol=lf
 testablescript.ps1 text eol=lf
 TestFileCatalog.txt text eol=lf

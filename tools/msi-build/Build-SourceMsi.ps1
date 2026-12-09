@@ -1,4 +1,4 @@
-# Compile the pinned source and package it with the restored local WiX pipeline.
+# Compile the pinned source and package it with the shared direct WiX pipeline.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string] $SourceBuildPath,
@@ -9,7 +9,6 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
 if (-not $IsWindows) { throw 'The original WiX MSI pipeline requires Windows.' }
 . "$PSScriptRoot/OfficialRelease.ps1"
-. "$PSScriptRoot/Disable-MsiOnlineUpdate.ps1"
 . "$PSScriptRoot/Package-MsiPayload.ps1"
 $automationRoot = (Resolve-Path "$PSScriptRoot/../..").Path
 $repoRoot = (Resolve-Path -LiteralPath $SourceDirectory).Path
@@ -73,7 +72,7 @@ try {
         MsiSHA256 = $package.MsiSHA256
         PayloadFiles = $package.PayloadFiles
         MicrosoftSignedInstaller = $false
-        BomPolicy = 'Exact inventory checked by the restored Test-Bom; not a Microsoft-certified SBOM.'
+        BomPolicy = 'Exact payload inventory checked against the MSI File table and extracted file SHA256 hashes; not a Microsoft-certified SBOM.'
         BuildUrl = "https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
     } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $output 'provenance.json') -Encoding utf8NoBOM
     Save-MsiArtifactChecksums -Directory $output
